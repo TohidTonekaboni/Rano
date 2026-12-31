@@ -1,0 +1,27 @@
+server {
+    listen 6333;
+    client_max_body_size 64m;
+    error_page 401 = @challenge;
+    location @challenge {
+        add_header WWW-Authenticate 'Basic realm="Qdrant"' always;
+        return 401;
+    }
+    location / {
+        if ($http_authorization != "Basic ${BASIC_TOKEN}") { return 401; }
+        proxy_set_header Authorization "";
+        proxy_set_header api-key "${QDRANT_API_KEY}";
+        proxy_pass http://qdrant:6333;
+    }
+}
+
+server {
+    listen 6334;
+    http2 on;
+    client_max_body_size 64m;
+    location / {
+        if ($http_authorization != "Basic ${BASIC_TOKEN}") { return 401; }
+        grpc_set_header Authorization "";
+        grpc_set_header api-key "${QDRANT_API_KEY}";
+        grpc_pass grpc://qdrant:6334;
+    }
+}
